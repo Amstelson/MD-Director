@@ -1,5 +1,6 @@
 # Your cameras, presets and preset pictures stay on your machine
 data/
+.tools/
 node_modules/
 .claude/
 *.log

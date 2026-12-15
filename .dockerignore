@@ -1,5 +1,6 @@
 .git
 .claude
+.tools
 data
 test
 node_modules
