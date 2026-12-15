@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15171a">
+  <title>MD Director</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>MD Director</h1>
+    <div class="segmented" id="view" role="group" aria-label="Cameras shown"></div>
+    <p id="connection" role="status"></p>
+    <button id="help-button" class="quiet">Shortcuts</button>
+    <button id="stop-all" class="danger">Stop movement</button>
+  </header>
+
+  <main id="cameras"></main>
+
+  <div id="toast" role="alert" hidden></div>
+
+  <dialog id="preset-dialog">
+    <form method="dialog">
+      <h2></h2>
+      <img alt="" hidden>
+      <label>Name <input type="text" maxlength="40" autocomplete="off"></label>
+      <label class="check"><input type="checkbox"> <span>Also save exposure and colour with this preset</span></label>
+      <div class="actions">
+        <button value="cancel" formnovalidate class="quiet">Cancel</button>
+        <button value="save" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog">
+    <form method="dialog">
+      <h2></h2>
+      <p></p>
+      <div class="actions">
+        <button value="cancel" class="quiet">Cancel</button>
+        <button value="ok" class="danger"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="help-dialog">
+    <form method="dialog">
+      <h2>Keyboard shortcuts</h2>
+      <p>Keys control the selected camera, the one with the coloured frame.</p>
+      <dl>
+        <dt>Arrow keys</dt><dd>Pan and tilt</dd>
+        <dt>+ and −</dt><dd>Zoom in and out</dd>
+        <dt>, and .</dt><dd>Focus near and far</dd>
+        <dt>1 to 9</dt><dd>Go to preset</dd>
+        <dt>C</dt><dd>Select the other camera</dd>
+        <dt>Space</dt><dd>Stop all movement</dd>
+      </dl>
+      <div class="actions"><button class="primary">Close</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

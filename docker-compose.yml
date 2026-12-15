@@ -1,0 +1,18 @@
+services:
+  md-director:
+    build: .
+    container_name: md-director
+    restart: unless-stopped
+    init: true
+    # Live video needs to know the NAS's real address, so share its network directly.
+    network_mode: host
+    environment:
+      PORT: 8420            # the web page
+      WEBRTC_PORT: 8555     # live video (TCP and UDP)
+      GO2RTC_API_PORT: 1984 # internal only
+    volumes:
+      - ./data:/data
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
