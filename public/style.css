@@ -84,7 +84,8 @@ button[aria-pressed="true"].toggle { background: var(--accent); color: var(--on-
 .side header { display: flex; justify-content: space-between; gap: 8px; }
 .pane { flex: 1 1 250px; min-height: 250px; height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 10px; }
 
-.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; align-content: start; }
+/* max-content rows: otherwise tiles are squashed to fit the panel instead of making it scroll. */
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); grid-auto-rows: max-content; gap: 8px; align-content: start; }
 .preset { display: flex; flex-direction: column; min-width: 0; border-radius: var(--radius); background: var(--control); overflow: hidden; }
 .preset .go { display: block; width: 100%; padding: 0; background: transparent; text-align: left; border-radius: var(--radius); }
 .preset .picture { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #0c0d0f; }
