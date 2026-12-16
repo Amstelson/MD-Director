@@ -1,5 +1,5 @@
 import { connectVideo, grabFrame } from './video.js';
-import { FocusPeaking, SENSITIVITY } from './peaking.js';
+import { PictureAssist, SENSITIVITY, ZEBRA } from './assist.js';
 
 const $ = selector => document.querySelector(selector);
 const clientId = Math.random().toString(36).slice(2);
@@ -128,7 +128,7 @@ class CameraView {
     this.video = el('video', { muted: true, autoplay: true, playsInline: true });
     this.notice = el('p', { class: 'notice' });
     this.title = el('h2');
-    const peakingBar = this.#buildPeaking();
+    const assistBar = this.#buildAssist();
 
     this.tabs = {
       presets: el('button', { onclick: () => this.showPane('presets') }, 'Presets'),
@@ -142,7 +142,7 @@ class CameraView {
     this.#buildSettings();
 
     this.node = el('section', { class: 'camera' },
-      el('div', { class: 'screen' }, this.video, this.peaking.canvas, this.notice, this.title, peakingBar),
+      el('div', { class: 'screen' }, this.video, this.assist.canvas, this.notice, this.title, assistBar),
       el('div', { class: 'controls' },
         this.#buildMove(),
         el('div', { class: 'side' },
@@ -154,36 +154,54 @@ class CameraView {
     this.showPane('presets');
   }
 
-  // --- focus peaking: remembered per camera in this browser ---
-  #buildPeaking() {
-    this.peaking = new FocusPeaking(this.video, el('canvas', { class: 'peaking', hidden: true }));
-    this.peakingButton = el('button', { class: 'toggle', title: 'Show sharp edges in red', onclick: () => this.togglePeaking() }, 'Peaking');
-    this.levelButton = el('button', { onclick: () => {
-      const levels = Object.keys(SENSITIVITY);
-      this.#showPeaking(true, levels[(levels.indexOf(this.peakingLevel) + 1) % levels.length]);
-    } });
+  // --- focus peaking and zebra: remembered per camera in this browser ---
+  #buildAssist() {
+    this.assist = new PictureAssist(this.video, el('canvas', { class: 'assist', hidden: true }));
     let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(`peaking-${this.id}`)) ?? {}; } catch { /* storage is off */ }
-    this.#showPeaking(!!saved.on, saved.level in SENSITIVITY ? saved.level : 'Medium');
-    return el('div', { class: 'peaking-bar' }, this.levelButton, this.peakingButton);
+    try { saved = JSON.parse(localStorage.getItem(`assist-${this.id}`)) ?? {}; } catch { /* storage is off */ }
+    const tool = (name, label, title, levels, initial) => {
+      const level = saved[name]?.level in levels ? saved[name].level : initial;
+      const next = () => {
+        const names = Object.keys(levels);
+        this.tools[name].level = names[(names.indexOf(this.tools[name].level) + 1) % names.length];
+        this.#showAssist();
+      };
+      return {
+        on: !!saved[name]?.on, level, label,
+        button: el('button', { class: 'toggle', title, onclick: () => this.toggleAssist(name) }, label),
+        levelButton: el('button', { onclick: next }),
+      };
+    };
+    this.tools = {
+      peaking: tool('peaking', 'Peaking', 'Show sharp edges in red', SENSITIVITY, 'Medium'),
+      zebra: tool('zebra', 'Zebra', 'Stripes: pink where white clips, blue where black clips', ZEBRA, 'Both'),
+    };
+    this.#showAssist();
+    return el('div', { class: 'assist-bar' }, ...Object.values(this.tools).map(t => el('div', {}, t.levelButton, t.button)));
   }
 
-  #showPeaking(on, level) {
-    this.peakingLevel = level;
-    this.peaking.threshold = SENSITIVITY[level];
-    if (!this.peaking.set(on)) {
-      on = false;
-      toast('This browser cannot show focus peaking');
+  #showAssist() {
+    const { peaking, zebra } = this.tools;
+    if (!this.assist.set(peaking.on && peaking.level, zebra.on && zebra.level)) {
+      peaking.on = zebra.on = false;
+      this.assist.set(null, null);
+      toast('This browser cannot show focus peaking or zebra');
     }
-    press(this.peakingButton, on);
-    this.levelButton.hidden = !on;
-    this.levelButton.textContent = level;
-    this.levelButton.setAttribute('aria-label', `Peaking sensitivity: ${level}`);
-    try { localStorage.setItem(`peaking-${this.id}`, JSON.stringify({ on, level })); } catch { /* storage is off */ }
+    for (const t of [peaking, zebra]) {
+      press(t.button, t.on);
+      t.levelButton.hidden = !t.on;
+      t.levelButton.textContent = t.level;
+      t.levelButton.setAttribute('aria-label', `${t.label}: ${t.level}`);
+    }
+    const keep = ({ on, level }) => ({ on, level });
+    try {
+      localStorage.setItem(`assist-${this.id}`, JSON.stringify({ peaking: keep(peaking), zebra: keep(zebra) }));
+    } catch { /* storage is off */ }
   }
 
-  togglePeaking() {
-    this.#showPeaking(!this.peaking.on, this.peakingLevel);
+  toggleAssist(name) {
+    this.tools[name].on = !this.tools[name].on;
+    this.#showAssist();
   }
 
   showPane(name) {
@@ -548,7 +566,9 @@ addEventListener('keydown', event => {
     const preset = view.presets[event.key - 1];
     if (preset) view.recall(preset);
   } else if (event.key.toLowerCase() === 'f') {
-    view.togglePeaking();
+    view.toggleAssist('peaking');
+  } else if (event.key.toLowerCase() === 'z') {
+    view.toggleAssist('zebra');
   } else if (event.key.toLowerCase() === 'c') {
     const visible = [...views.values()].filter(v => !v.node.hidden).map(v => v.id);
     select(visible[(visible.indexOf(selected) + 1) % visible.length]);

@@ -1,7 +1,7 @@
 # MD Director
 
 One screen to see and control the cinema's PTZ cameras: live picture, pan/tilt, zoom, focus,
-focus peaking, presets with pictures, and exposure and colour settings. Works with mouse, touch and keyboard.
+focus peaking, zebra, presets with pictures, and exposure and colour settings. Works with mouse, touch and keyboard.
 
 Built for and tested with two RGBlink PTZ cameras. Others may work if they support VISCA over
 TCP (port 1259) and H.264 video over RTSP.
@@ -59,4 +59,4 @@ npm test
 - `server/camera.js`: movement, focus, settings and going to a preset
 - `server/presets.js`: preset storage
 - `server/video.js`: runs go2rtc for live video
-- `public/`: the web page (`peaking.js` draws the focus peaking)
+- `public/`: the web page (`assist.js` draws the focus peaking and zebra)
