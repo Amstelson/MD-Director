@@ -1,4 +1,5 @@
 import { connectVideo, grabFrame } from './video.js';
+import { FocusPeaking, SENSITIVITY } from './peaking.js';
 
 const $ = selector => document.querySelector(selector);
 const clientId = Math.random().toString(36).slice(2);
@@ -127,6 +128,7 @@ class CameraView {
     this.video = el('video', { muted: true, autoplay: true, playsInline: true });
     this.notice = el('p', { class: 'notice' });
     this.title = el('h2');
+    const peakingBar = this.#buildPeaking();
 
     this.tabs = {
       presets: el('button', { onclick: () => this.showPane('presets') }, 'Presets'),
@@ -140,7 +142,7 @@ class CameraView {
     this.#buildSettings();
 
     this.node = el('section', { class: 'camera' },
-      el('div', { class: 'screen' }, this.video, this.notice, this.title),
+      el('div', { class: 'screen' }, this.video, this.peaking.canvas, this.notice, this.title, peakingBar),
       el('div', { class: 'controls' },
         this.#buildMove(),
         el('div', { class: 'side' },
@@ -150,6 +152,38 @@ class CameraView {
           this.panes.presets, this.panes.picture)));
     this.node.addEventListener('pointerdown', () => select(this.id), { capture: true });
     this.showPane('presets');
+  }
+
+  // --- focus peaking: remembered per camera in this browser ---
+  #buildPeaking() {
+    this.peaking = new FocusPeaking(this.video, el('canvas', { class: 'peaking', hidden: true }));
+    this.peakingButton = el('button', { class: 'toggle', title: 'Show sharp edges in red', onclick: () => this.togglePeaking() }, 'Peaking');
+    this.levelButton = el('button', { onclick: () => {
+      const levels = Object.keys(SENSITIVITY);
+      this.#showPeaking(true, levels[(levels.indexOf(this.peakingLevel) + 1) % levels.length]);
+    } });
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(`peaking-${this.id}`)) ?? {}; } catch { /* storage is off */ }
+    this.#showPeaking(!!saved.on, saved.level in SENSITIVITY ? saved.level : 'Medium');
+    return el('div', { class: 'peaking-bar' }, this.levelButton, this.peakingButton);
+  }
+
+  #showPeaking(on, level) {
+    this.peakingLevel = level;
+    this.peaking.threshold = SENSITIVITY[level];
+    if (!this.peaking.set(on)) {
+      on = false;
+      toast('This browser cannot show focus peaking');
+    }
+    press(this.peakingButton, on);
+    this.levelButton.hidden = !on;
+    this.levelButton.textContent = level;
+    this.levelButton.setAttribute('aria-label', `Peaking sensitivity: ${level}`);
+    try { localStorage.setItem(`peaking-${this.id}`, JSON.stringify({ on, level })); } catch { /* storage is off */ }
+  }
+
+  togglePeaking() {
+    this.#showPeaking(!this.peaking.on, this.peakingLevel);
   }
 
   showPane(name) {
@@ -513,6 +547,8 @@ addEventListener('keydown', event => {
   } else if (/^[1-9]$/.test(event.key)) {
     const preset = view.presets[event.key - 1];
     if (preset) view.recall(preset);
+  } else if (event.key.toLowerCase() === 'f') {
+    view.togglePeaking();
   } else if (event.key.toLowerCase() === 'c') {
     const visible = [...views.values()].filter(v => !v.node.hidden).map(v => v.id);
     select(visible[(visible.indexOf(selected) + 1) % visible.length]);
